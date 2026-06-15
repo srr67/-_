@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>🎮 GameLobby Pro</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        dark: { 900:'#0a0a0f', 800:'#12121a', 700:'#1a1a27', 600:'#222233' }
+      }
+    }
+  }
+}
+</script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+:root{color-scheme:dark;}
+body{background:#0a0a0f;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh;margin:0;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:#12121a;}
+::-webkit-scrollbar-thumb{background:#7c3aed;border-radius:3px;}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+@keyframes slideInRight{from{opacity:0;transform:translateX(16px);}to{opacity:1;transform:none;}}
+@keyframes slideInLeft{from{opacity:0;transform:translateX(-16px);}to{opacity:1;transform:none;}}
+@keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-12px);}}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 20px rgba(124,58,237,.35);}50%{box-shadow:0 0 45px rgba(124,58,237,.7);}}
+@keyframes voiceWave{0%,100%{height:3px;}50%{height:16px;}}
+@keyframes spin{to{transform:rotate(360deg);}}
+@keyframes toastIn{from{opacity:0;transform:translateX(100%);}to{opacity:1;transform:none;}}
+@keyframes ping{0%{transform:scale(1);opacity:.8;}100%{transform:scale(1.6);opacity:0;}}
+
+.anim-fade{animation:fadeIn .3s ease;}
+.anim-float{animation:float 4s ease-in-out infinite;}
+.anim-glow{animation:glowPulse 2.5s ease-in-out infinite;}
+.anim-toast{animation:toastIn .35s cubic-bezier(.2,.8,.3,1);}
+
+.glass{background:rgba(26,26,39,.85);backdrop-filter:blur(16px);border:1px solid rgba(124,58,237,.18);}
+.glass-dark{background:rgba(10,10,15,.92);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.05);}
+.card{background:#12121a;border:1px solid rgba(255,255,255,.06);border-radius:16px;}
+
+.grad-text{background:linear-gradient(135deg,#a855f7,#6366f1,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.grad-text-gold{background:linear-gradient(135deg,#f59e0b,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:700;border:none;cursor:pointer;transition:all .18s;border-radius:12px;font-family:inherit;}
+.btn:active{transform:translateY(1px);}
+.btn-purple{background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;box-shadow:0 4px 20px rgba(124,58,237,.4);}
+.btn-purple:hover{box-shadow:0 6px 28px rgba(124,58,237,.6);}
+.btn-blue{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;box-shadow:0 4px 18px rgba(59,130,246,.35);}
+.btn-green{background:linear-gradient(135deg,#10b981,#059669);color:#fff;box-shadow:0 4px 15px rgba(16,185,129,.3);}
+.btn-red{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;box-shadow:0 4px 15px rgba(239,68,68,.3);}
+.btn-amber{background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;box-shadow:0 4px 15px rgba(245,158,11,.3);}
+.btn-ghost{background:rgba(255,255,255,.06);color:#9ca3af;}
+.btn-ghost:hover{background:rgba(255,255,255,.1);color:#e5e7eb;}
+
+.input{background:#0a0a0f;border:1px solid rgba(124,58,237,.3);color:#e2e8f0;border-radius:10px;padding:11px 15px;width:100%;outline:none;transition:border-color .2s,box-shadow .2s;font-family:inherit;font-size:14px;}
+.input:focus{border-color:#7c3aed;box-shadow:0 0 0 3px rgba(124,58,237,.12);}
+.input::placeholder{color:#4a4a6a;}
+
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700;}
+
+.room-code-display{font-family:'Courier New',monospace;letter-spacing:.35em;font-size:2.2rem;font-weight:900;}
+
+.voice-bars{display:flex;align-items:center;gap:2px;height:18px;}
+.voice-bar{width:3px;height:3px;border-radius:2px;transition:background .2s;}
+.voice-bars.active .voice-bar{animation:voiceWave .55s ease-in-out infinite;}
+.voice-bars.active .voice-bar:nth-child(2){animation-delay:.1s;}
+.voice-bars.active .voice-bar:nth-child(3){animation-delay:.2s;}
+.voice-bars.active .voice-bar:nth-child(4){animation-delay:.15s;}
+.voice-bars.active .voice-bar:nth-child(5){animation-delay:.05s;}
+
+.player-card-hover{transition:transform .15s;}
+.player-card-hover:hover{transform:translateY(-1px);}
+
+.tab-btn{flex:1;padding:10px 4px;font-size:11px;font-weight:700;border:none;background:none;cursor:pointer;color:#6b7280;transition:color .15s;font-family:inherit;border-bottom:2px solid transparent;}
+.tab-btn.active{color:#c084fc;border-bottom-color:#7c3aed;background:rgba(124,58,237,.08);}
+.tab-btn:hover:not(.active){color:#d1d5db;}
+
+.scroll-y{overflow-y:auto;}
+.scroll-y::-webkit-scrollbar{width:4px;}
+</style>
+</head>
+<body>
+<div id="root"><div style="display:flex;align-items:center;justify-content:center;height:100vh;color:#6b7280;font-size:14px;">Loading...</div></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+/* ═══════ FIREBASE ═══════ */
+const FB_KEY = 'glpro_fb_cfg';
+let db = null, auth = null;
+
+function getStoredCfg() {
+  try { return JSON.parse(localStorage.getItem(FB_KEY) || 'null'); } catch { return null; }
+}
+
+function initFB(cfg) {
+  try {
+    if (firebase.apps.length) firebase.apps.forEach(a => a.delete());
+    firebase.initializeApp(cfg);
+    db = firebase.firestore();
+    auth = firebase.auth();
+    return true;
+  } catch(e) { console.error(e); return false; }
+}
+
+const storedCfg = getStoredCfg();
+if (storedCfg) initFB(storedCfg);
+
+/* ═══════ DATA ═══════ */
+const QUESTIONS = [
+  "What's the most embarrassing thing that's ever happened to you?",
+  "If you could have any superpower, what would it be and why?",
+  "What's your most controversial food opinion?",
+  "If you could live in any time period, when would it be?",
+  "What's the weirdest dream you've ever had?",
+  "Would you rather be invisible or be able to fly?",
+  "What's the first thing you'd do if you won the lottery?",
+  "Who would you have dinner with — anyone dead or alive?",
+  "What skill do you wish you had mastered earlier?",
+  "What's your biggest irrational fear?",
+  "If your life was a movie genre, what would it be?",
+  "What's the most adventurous thing you've ever done?",
+  "Describe yourself in exactly 3 emojis.",
+  "What's a hidden talent most people don't know you have?",
+  "One food for the rest of your life — what is it?",
+  "What's your go-to karaoke song?",
+  "Which fictional world would you want to live in?",
+  "What's the best advice you've ever received?",
+  "Swap lives with anyone for a day — who?",
+  "What's the most useless fact you know?",
+];
+
+const TASKS = [
+  "Sing the chorus of your favorite song right now.",
+  "Do your best impression of a famous person.",
+  "Tell a joke — it must make at least one person laugh.",
+  "Do 10 push-ups or sit-ups on camera.",
+  "Draw a self-portrait in 30 seconds.",
+  "Say the alphabet backwards as fast as you can.",
+  "Tell a 2-minute story using only sound effects.",
+  "Do the robot dance for 15 seconds.",
+  "Talk in a British accent for the next 3 minutes.",
+  "Act out a scene from your favorite movie.",
+  "Compliment everyone in the room individually.",
+  "Speak only in questions for the next 2 minutes.",
+  "Do a news anchor impression and deliver today's headlines.",
+  "Show us the most recent photo in your camera roll and explain it.",
+  "Narrate the next 60 seconds like a nature documentary.",
+  "Make up a rap about the person on your left.",
+  "Hold a straight face for 30 seconds while others try to make you laugh.",
+  "Share a fact about yourself nobody here knows.",
+  "Do a 30-second stand-up comedy routine.",
+  "Whisper everything for the next round.",
+];
+
+const PUNISHMENTS = [
+  "Take a sip! 🍺",
+  "Do 15 jumping jacks!",
+  "Say something nice about every player in the room.",
+  "Tell your most embarrassing high-school story.",
+  "Skip your turn in the next round.",
+  "Do an impression of another player.",
+  "Lose 50 points! 📉",
+  "The judge asks you anything — you MUST answer honestly.",
+  "Perform a silly dance for 30 seconds.",
+  "Give 25 of your points to last place.",
+  "Read your most recent embarrassing text aloud.",
+  "Speak in rhymes for 2 minutes.",
+  "Let the judge rename your display for this round.",
+  "Sit out the first minute of the next round.",
+  "Let everyone ask you one yes/no question.",
+];
+
+/* ═══════ UTILS ═══════ */
+const genCode = () => Math.floor(100000 + Math.random() * 900000).toString();
+const genId = () => Math.random().toString(36).slice(2, 11);
+const rnd = arr => arr[Math.floor(Math.random() * arr.length)];
+
+function playTone(type) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const freqs = {
+      join: [523,659,784], leave: [784,523], notify: [880,1047],
+      start: [523,659,784,1047], end: [1047,784,523], warn: [330,247,330],
+    }[type] || [880];
+    let t = ctx.currentTime;
+    freqs.forEach(f => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.25, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+      o.start(t); o.stop(t + 0.09);
+      t += 0.09;
+    });
+  } catch {}
+}
+
+/* ═══════ TOAST ═══════ */
+function Toast({ items, dismiss }) {
+  const icons = { success:'✅', error:'❌', warning:'⚠️', info:'ℹ️' };
+  const borders = { success:'rgba(16,185,129,.5)', error:'rgba(239,68,68,.5)', warning:'rgba(245,158,11,.5)', info:'rgba(124,58,237,.5)' };
+  return (
+    <div style={{position:'fixed',top:16,right:16,zIndex:9999,display:'flex',flexDirection:'column',gap:8,maxWidth:320}}>
+      {items.map(n => (
+        <div key={n.id} className="anim-toast card" style={{padding:'14px 16px',borderColor:borders[n.type]||borders.info,display:'flex',gap:10,alignItems:'flex-start',minWidth:240}}>
+          <span style={{fontSize:18,flexShrink:0}}>{icons[n.type]||'ℹ️'}</span>
+          <div style={{flex:1,minWidth:0}}>
+            {n.title && <p style={{margin:0,fontWeight:700,fontSize:13,color:'#fff'}}>{n.title}</p>}
+            <p style={{margin:0,fontSize:13,color:'#d1d5db',marginTop:n.title?2:0}}>{n.message}</p>
+          </div>
+          <button onClick={() => dismiss(n.id)} style={{background:'none',border:'none',color:'#6b7280',cursor:'pointer',fontSize:18,lineHeight:1,flexShrink:0,padding:0}}>×</button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ═══════ FIREBASE SETUP ═══════ */
+function FBSetup({ onDone }) {
+  const [cfg, setCfg] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    setErr(''); setBusy(true);
+    try {
+      const raw = cfg.replace(/\/\/.*/g,'').replace(/const\s+\w+\s*=\s*/,'').replace(/;$/,'');
+      const parsed = JSON.parse(raw);
+      if (!parsed.apiKey || !parsed.projectId) throw new Error('Missing apiKey or projectId');
+      if (!initFB(parsed)) throw new Error('Firebase failed to initialize');
+      localStorage.setItem(FB_KEY, JSON.stringify(parsed));
+      onDone();
+    } catch(e) { setErr(e.message); }
+    setBusy(false);
+  };
+
+  return (
+    <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',padding:16,background:'radial-gradient(ellipse at center, #1a0a3a 0%, #0a0a0f 70%)'}}>
+      <div className="card anim-fade" style={{width:'100%',maxWidth:480,padding:32}}>
+        <div style={{textAlign:'center',marginBottom:28}}>
+          <div style={{fontSize:52,marginBottom:12}}>🔥</div>
+          <h1 className="grad-text" style={{fontSize:28,fontWeight:900,margin:0}}>Firebase Setup</h1>
+          <p style={{color:'#6b7280',fontSize:14,marginTop:6}}>Connect Firebase to enable real-time multiplayer</p>
+        </div>
+        <div style={{background:'#1a1a27',borderRadius:12,padding:14,marginBottom:16,fontSize:13,color:'#9ca3af',lineHeight:1.7}}>
+          <p style={{color:'#fbbf24',fontWeight:700,margin:'0 0 6px'}}>📋 Quick setup:</p>
+          <ol style={{margin:0,paddingLeft:18,display:'flex',flexDirection:'column',gap:2}}>
+            <li>Go to <span style={{color:'#a78bfa'}}>console.firebase.google.com</span></li>
+            <li>Create / open a project → Add a Web App</li>
+            <li>Enable <b>Firestore Database</b> and <b>Anonymous Authentication</b></li>
+            <li>Copy the <code style={{background:'rgba(0,0,0,.4)',padding:'1px 5px',borderRadius:4}}>firebaseConfig</code> object</li>
+            <li>Paste the JSON below and click Connect</li>
+          </ol>
+        </div>
+        <label style={{fontSize:12,color:'#6b7280',display:'block',marginBottom:6}}>Firebase Config (JSON)</label>
+        <textarea className="input" style={{height:180,resize:'vertical',fontFamily:'monospace',fontSize:12,marginBottom:12}}
+          placeholder={'{\n  "apiKey": "...",\n  "authDomain": "project.firebaseapp.com",\n  "projectId": "your-project-id",\n  "storageBucket": "...",\n  "messagingSenderId": "...",\n  "appId": "..."\n}'}
+          value={cfg} onChange={e => setCfg(e.target.value)} />
+        {err && <div style={{background:'rgba(239,68,68,.1)',border:'1px solid rgba(239,68,68,.3)',color:'#fca5a5',borderRadius:10,padding:'10px 14px',fontSize:13,marginBottom:12}}>{err}</div>}
+        <button className="btn btn-purple" style={{width:'100%',padding:'13px',fontSize:15}} onClick={submit} disabled={busy||!cfg.trim()}>
+          {busy ? '⏳ Connecting...' : '🚀 Connect Firebase'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════ LANDING ═══════ */
+function Landing({ onCreate, onJoin, onSetup, ready }) {
+  return (
+    <div style={{minHeight:'100vh',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',padding:24,position:'relative',overflow:'hidden',background:'radial-gradient(ellipse at 50% 30%, #1a0838 0%, #070514 50%, #0a0a0f 100%)'}}>
+      {/* Orbs */}
+      <div style={{position:'absolute',inset:0,pointerEvents:'none',overflow:'hidden'}}>
+        <div style={{position:'absolute',width:500,height:500,borderRadius:'50%',background:'radial-gradient(circle,rgba(124,58,237,.12),transparent)',top:'-15%',left:'-15%',animation:'float 7s ease-in-out infinite'}} />
+        <div style={{position:'absolute',width:350,height:350,borderRadius:'50%',background:'radial-gradient(circle,rgba(59,130,246,.1),transparent)',bottom:'5%',right:'-8%',animation:'float 9s ease-in-out infinite reverse'}} />
+        <div style={{position:'absolute',width:250,height:250,borderRadius:'50%',background:'radial-gradient(circle,rgba(6,182,212,.08),transparent)',top:'55%',left:'15%',animation:'float 8s ease-in-out infinite 1.5s'}} />
+      </div>
+
+      <div className="anim-fade" style={{position:'relative',zIndex:1,textAlign:'center',width:'100%',maxWidth:480}}>
+        {/* Logo */}
+        <div className="anim-float" style={{display:'inline-block',marginBottom:20}}>
+          <div className="anim-glow" style={{width:96,height:96,borderRadius:28,background:'linear-gradient(135deg,#7c3aed,#4f46e5)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:44,margin:'0 auto'}}>
+            🎮
+          </div>
+        </div>
+        <h1 className="grad-text" style={{fontSize:48,fontWeight:900,margin:'0 0 8px',letterSpacing:-1}}>GameLobby</h1>
+        <p style={{color:'#6b7280',fontSize:16,margin:'0 0 40px'}}>Real-time multiplayer game lobby</p>
+
+        {!ready && (
+          <div style={{background:'rgba(245,158,11,.1)',border:'1px solid rgba(245,158,11,.3)',borderRadius:12,padding:'12px 16px',fontSize:13,color:'#fbbf24',marginBottom:20}}>
+            ⚠️ Firebase not configured — <button onClick={onSetup} style={{background:'none',border:'none',color:'#f59e0b',cursor:'pointer',fontWeight:700,textDecoration:'underline',font:'inherit',fontSize:13}}>set it up here</button>
+          </div>
+        )}
+
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:16}}>
+          {/* Create Room */}
+          <button onClick={ready ? onCreate : onSetup} style={{
+            background:'linear-gradient(135deg,rgba(124,58,237,.15),rgba(124,58,237,.25))',
+            border:'1px solid rgba(124,58,237,.45)',borderRadius:20,padding:'28px 20px',textAlign:'left',cursor:'pointer',transition:'all .25s',color:'inherit',font:'inherit'
+          }} onMouseEnter={e=>{e.currentTarget.style.transform='scale(1.03)';e.currentTarget.style.borderColor='rgba(124,58,237,.8)';}} onMouseLeave={e=>{e.currentTarget.style.transform='';e.currentTarget.style.borderColor='rgba(124,58,237,.45)';}}>
+            <div style={{fontSize:36,marginBottom:12}}>👑</div>
+            <div style={{fontWeight:800,fontSize:17,color:'#fff',marginBottom:5}}>Create Room</div>
+            <div style={{fontSize:12,color:'#a78bfa',lineHeight:1.5,marginBottom:16}}>Host and control the game as Judge</div>
+            <div className="btn btn-purple" style={{fontSize:12,padding:'8px 14px',pointerEvents:'none'}}>Create Room →</div>
+          </button>
+
+          {/* Join Room */}
+          <button onClick={ready ? onJoin : onSetup} style={{
+            background:'linear-gradient(135deg,rgba(59,130,246,.15),rgba(59,130,246,.25))',
+            border:'1px solid rgba(59,130,246,.45)',borderRadius:20,padding:'28px 20px',textAlign:'left',cursor:'pointer',transition:'all .25s',color:'inherit',font:'inherit'
+          }} onMouseEnter={e=>{e.currentTarget.style.transform='scale(1.03)';e.currentTarget.style.borderColor='rgba(59,130,246,.8)';}} onMouseLeave={e=>{e.currentTarget.style.transform='';e.currentTarget.style.borderColor='rgba(59,130,246,.45)';}}>
+            <div style={{fontSize:36,marginBottom:12}}>🎯</div>
+            <div style={{fontWeight:800,fontSize:17,color:'#fff',marginBottom:5}}>Join Room</div>
+            <div style={{fontSize:12,color:'#93c5fd',lineHeight:1.5,marginBottom:16}}>Join a game as a player</div>
+            <div className="btn btn-blue" style={{fontSize:12,padding:'8px 14px',pointerEvents:'none'}}>Join Room →</div>
+          </button>
+        </div>
+
+        {ready && (
+          <button onClick={onSetup} style={{marginTop:20,background:'none',border:'none',color:'#374151',cursor:'pointer',fontSize:12,font:'inherit'}}>⚙️ Reconfigure Firebase</button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ═══════ CREATE ROOM ═══════ */
+function CreateRoom({ onBack, onCreated, notify, userId }) {
+  const [judgeName, setJudgeName] = useState('');
+  const [roomName, setRoomName] = useState('');
+  const [roomCode] = useState(genCode);
+  const [busy, setBusy] = useState(false);
+
+  const create = async () => {
+    if (!judgeName.trim() || !roomName.trim()) { notify({type:'error',message:'Please fill in all fields.'}); return; }
+    setBusy(true);
+    try {
+      const data = {
+        roomName: roomName.trim(), judgeName: judgeName.trim(), judgeId: userId, roomCode,
+        round: 0, timerValue: 60, timerRunning: false, timerEnd: null,
+        currentQuestion: '', currentTask: '', isActive: true, bannedIds: [],
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      };
+      await db.collection('rooms').doc(roomCode).set(data);
+      await db.collection('rooms').doc(roomCode).collection('players').doc(userId).set({
+        name: judgeName.trim(), score: 0, ready: false, handRaised: false,
+        muted: false, warnings: 0, status: 'active', isJudge: true,
+        joinedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      });
+      playTone('start');
+      notify({type:'success', message:`Room created! Code: ${roomCode}`});
+      onCreated(data, judgeName.trim());
+    } catch(e) { notify({type:'error', message:'Failed to create room: '+e.message}); }
+    setBusy(false);
+  };
+
+  return (
+    <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',padding:16,background:'radial-gradient(ellipse at 50% 0%, #1a0a3a 0%, #0a0a0f 70%)'}}>
+      <div className="card anim-fade" style={{width:'100%',maxWidth:420,padding:32}}>
+        <button onClick={onBack} className="btn btn-ghost" style={{fontSize:13,padding:'6px 12px',marginBottom:20}}>← Back</button>
+        <div style={{textAlign:'center',marginBottom:28}}>
+          <div style={{fontSize:40,marginBottom:10}}>👑</div>
+          <h2 style={{fontSize:24,fontWeight:900,color:'#fff',margin:0}}>Create Room</h2>
+          <p style={{color:'#6b7280',fontSize:13,marginTop:4}}>Set up your lobby as Judge</p>
+        </div>
+        <div style={{display:'flex',flexDirection:'column',gap:14}}>
+          <div>
+            <label style={{fontSize:12,color:'#6b7280',display:'block',marginBottom:6}}>Your Judge Name</label>
+            <input className="input" placeholder="Enter your name..." value={judgeName} onChange={e=>setJudgeName(e.target.value)} maxLength={30} />
+          </div>
+          <div>
+            <label style={{fontSize:12,color:'#6b7280',display:'block',marginBottom:6}}>Room Name</label>
+            <input className="input" placeholder="Enter room name..." value={roomName} onChange={e=>setRoomName(e.target.value)} maxLength={40} onKeyDown={e=>e.key==='Enter'&&create()} />
+          </div>
+          <div>
+            <label style={{fontSize:12,color:'#6b7280',display:'block',marginBottom:6}}>Room Code (auto-generated)</label>
+            <div className="glass" style={{borderRadius:12,padding:'16px 20px',textAlign:'center'}}>
+              <div className="room-code-display grad-text">{roomCode}</div>
+              <p style={{color:'#6b7280',fontSize:11,margin:'4px 0 0'}}>Share this 6-digit code with players</p>
+            </div>
+          </div>
+          <button className="btn btn-purple" style={{width:'100%',padding:'14px',fontSize:15,marginTop:4}} onClick={create} disabled={busy}>
+            {busy ? '⏳ Creating...' : '🚀 Create Room'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════ JOIN ROOM ═══════ */
+function JoinRoom({ onBack, onJoined, notify, userId }) {
+  const [name, setName] = useState('');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const join = async () => {
+    if (!name.trim() || !code.trim()) { notify({type:'error',message:'Please fill in all fields.'}); return; }
+    const c = code.replace(/\D/g,'');
+    if (c.length !== 6) { notify({type:'error',message:'Room code must be 6 digits.'}); return; }
+    setBusy(true);
+    try {
+      const snap = await db.collection('rooms').doc(c).get();
+      if (!snap.exists) { notify({type:'error',message:'Room not found. Check your code.'}); setBusy(false); return; }
+      const room = snap.data();
+      if (!room.isActive) { notify({type:'error',message:'This room is no longer active.'}); setBusy(false); return; }
+      if (room.bannedIds?.includes(userId)) { notify({type:'error',message:'You are banned from this room.'}); setBusy(false); return; }
+      await db.collection('rooms').doc(c).collection('players').doc(userId).set({
+        name: name.trim(), score: 0, ready: false, handRaised: false,
+        muted: false, warnings: 0, status: 'active', isJudge: false,
+        joinedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      });
+      await db.collection('rooms').doc(c).collection('messages').add({
+        text: `${name.trim()} joined the room! 🎉`, senderName:'System', senderId:'system',
+        type:'system', timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+      });
+      playTone('join');
+      notify({type:'success', message:`Joined "${room.roomName}"!`});
+      onJoined(room, name.trim());
+    } catch(e) { notify({type:'error', message:'Failed to join: '+e.message}); }
+    setBusy(false);
+  };
+
+  return (
+    <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',padding:16,background:'radial-gradient(ellipse at 50% 0%, #051a3a 0%, #0a0a0f 70%)'}}>
+      <div className="card anim-fade" style={{width:'100%',maxWidth:420,padding:32}}>
+        <button onClick={onBack} className="btn btn-ghost" style={{fontSize:13,padding:'6px 12px',marginBottom:20}}>← Back</button>
+        <div style={{textAlign:'center',marginBottom:28}}>
+          <div style={{fontSize:40,marginBottom:10}}>🎯</div>
+          <h2 style={{fontSize:24,fontWeight:900,color:'#fff',margin:0}}>Join Room</h2>
+          <p style={{color:'#6b7280',fontSize:13,marginTop:4}}>Enter your name and room code</p>
+        </div>
+        <div style={{display:'flex',flexDirection:'column',gap:14}}>
+          <div>
+            <label style={{fontSize:12,color:'#6b7280',display:'block',marginBottom:6}}>Your Name</label>
+            <input className="input" placeholder="Enter your name..." value={name} onChange={e=>setName(e.target.value)} maxLength={30} />
+          </div>
+          <div>
+            <label style={{fontSize:12,color:'#6b7280',display:'block',marginBottom:6}}>Room Code</label>
+            <input className="input" style={{textAlign:'center',fontSize:24,fontFamily:'monospace',letterSpacing:'0.3em',fontWeight:800}}
+              placeholder="------" value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,'').slice(0,6))} onKeyDown={e=>e.key==='Enter'&&join()} />
+          </div>
+          <button className="btn btn-blue" style={{width:'100%',padding:'14px',fontSize:15,marginTop:4}} onClick={join} disabled={busy}>
+            {busy ? '⏳ Joining...' : '🎮 Join Room'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════ VOICE HOOK ═══════ */
+function useVoice(isMuted) {
+  const [stream, setStream] = useState(null);
+  const [active, setActive] = useState(false);
+  const [perm, setPerm] = useState(false);
+  const rafRef = useRef(null);
+  const analyserRef = useRef(null);
+
+  const start = useCallback(async () => {
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+      setStream(s); setPerm(true);
+      const ctx = new (window.AudioContext||window.webkitAudioContext)();
+      const src = ctx.createMediaStreamSource(s);
+      const an = ctx.createAnalyser(); an.fftSize = 256;
+      src.connect(an); analyserRef.current = an;
+      const check = () => {
+        const d = new Uint8Array(an.frequencyBinCount);
+        an.getByteFrequencyData(d);
+        setActive(d.reduce((s,v)=>s+v,0)/d.length > 18);
+        rafRef.current = requestAnimationFrame(check);
+      };
+      check();
+    } catch { setPerm(false); }
+  }, []);
+
+  const stop = useCallback(() => {
+    stream?.getTracks().forEach(t=>t.stop());
+    setStream(null); setActive(false);
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+  }, [stream]);
+
+  useEffect(() => {
+    stream?.getAudioTracks().forEach(t => { t.enabled = !isMuted; });
+  }, [isMuted, stream]);
+
+  useEffect(() => () => stop(), []);
+
+  return { stream, active: active && !isMuted, perm, start, stop };
+}
+
+/* ═══════ VOICE BARS ═══════ */
+function VBars({ active, color='#10b981' }) {
+  return (
+    <div className={`voice-bars${active?' active':''}`}>
+      {[0,1,2,3,4].map(i => (
+        <div key={i} className="voice-bar" style={{background: active ? color : '#374151', animationDelay:`${i*0.1}s`}} />
+      ))}
+    </div>
+  );
+}
+
+/* ═══════ CHAT PANEL ═══════ */
+function Chat({ roomCode, userId, userName, messages, isJudge, players }) {
+  const [msg, setMsg] = useState('');
+  const [pvTarget, setPvTarget] = useState('');
+  const [spam, setSpam] = useState([]);
+  const botRef = useRef(null);
+
+  useEffect(() => { botRef.current?.scrollIntoView({behavior:'smooth'}); }, [messages]);
+
+  const send = async () => {
+    if (!msg.trim()) return;
+    const now = Date.now();
+    const recent = spam.filter(t => now - t < 10000);
+    if (recent.length >= 5) return;
+    setSpam([...recent, now]);
+    const txt = msg.trim().slice(0,500);
+    setMsg('');
+    try {
+      await db.collection('rooms').doc(roomCode).collection('messages').add({
+        text: txt, senderName: userName, senderId: userId,
+        type: pvTarget ? 'private' : 'chat', privateTarget: pvTarget||null,
+        timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+      });
+    } catch {}
+  };
+
+  const visible = messages.filter(m => {
+    if (m.type === 'private') return m.senderId===userId || m.privateTarget===userId || isJudge;
+    return true;
+  });
+
+  return (
+    <div style={{display:'flex',flexDirection:'column',height:'100%'}}>
+      <div className="scroll-y" style={{flex:1,padding:'10px 12px',display:'flex',flexDirection:'column',gap:6,minHeight:0}}>
+        {!visible.length && <div style={{textAlign:'center',color:'#4b5563',fontSize:13,padding:'32px 0'}}>No messages yet. Say hi! 👋</div>}
+        {visible.map((m,i) => (
+          <div key={m.id||i} style={{
+            display:'flex',
+            justifyContent: m.type==='system' ? 'center' : m.senderId===userId ? 'flex-end' : 'flex-start',
+          }}>
+            {m.type==='system' ? (
+              <span style={{fontSize:11,color:'#6b7280',background:'rgba(255,255,255,.04)',padding:'3px 12px',borderRadius:20}}>{m.text}</span>
+            ) : (
+              <div style={{display:'flex',flexDirection:'column',alignItems:m.senderId===userId?'flex-end':'flex-start',gap:2,maxWidth:'78%'}}>
+                {m.senderId!==userId && <span style={{fontSize:11,color:'#6b7280',paddingLeft:8}}>{m.senderName}</span>}
+                <div style={{
+                  padding:'8px 12px',borderRadius:16,fontSize:13,lineHeight:1.45,
+                  background: m.type==='private' ? 'rgba(245,158,11,.15)' : m.senderId===userId ? '#7c3aed' : '#1f2937',
+                  color: m.type==='private' ? '#fcd34d' : '#e5e7eb',
+                  border: m.type==='private' ? '1px solid rgba(245,158,11,.3)' : 'none',
+                }}>
+                  {m.type==='private' && <span style={{fontSize:10,opacity:.7}}>🔒 Private · </span>}
+                  {m.text}
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+        <div ref={botRef} />
+      </div>
+
+      <div style={{padding:'10px 12px',borderTop:'1px solid rgba(255,255,255,.05)',display:'flex',flexDirection:'column',gap:6}}>
+        {isJudge && (
+          <select className="input" style={{padding:'7px 10px',fontSize:12}} value={pvTarget} onChange={e=>setPvTarget(e.target.value)}>
+            <option value="">📢 Public message</option>
+            {players.filter(p=>!p.isJudge&&p.status==='active').map(p=>(
+              <option key={p.id} value={p.id}>🔒 Private → {p.name}</option>
+            ))}
+          </select>
+        )}
+        <div style={{display:'flex',gap:6}}>
+          <input className="input" style={{flex:1,padding:'8px 12px',fontSize:13}} placeholder="Type a message..."
+            value={msg} onChange={e=>setMsg(e.target.value)} onKeyDown={e=>e.key==='Enter'&&!e.shiftKey&&(e.preventDefault(),send())} maxLength={500} />
+          <button className="btn btn-purple" style={{padding:'8px 14px',fontSize:13,flexShrink:0}} onClick={send}>↑</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════ TIMER ═══════ */
+function Timer({ roomCode, timerEnd, timerRunning, timerValue, isJudge }) {
+  const [rem, setRem] = useState(timerValue||60);
+  const [local, setLocal] = useState(timerValue||60);
+
+  useEffect(() => {
+    if (!timerRunning || !timerEnd) { setRem(timerValue||60); return; }
+    const tick = () => {
+      const end = timerEnd?.toDate ? timerEnd.toDate().getTime() : timerEnd;
+      setRem(Math.max(0, Math.ceil((end - Date.now()) / 1000)));
+    };
+    tick();
+    const iv = setInterval(tick, 300);
+    return () => clearInterval(iv);
+  }, [timerRunning, timerEnd, timerValue]);
+
+  const m = Math.floor(rem/60), s = rem%60;
+  const pct = timerValue > 0 ? rem/timerValue : 1;
+  const R = 40, C = 2*Math.PI*R;
+  const stroke = pct > .5 ? '#10b981' : pct > .25 ? '#f59e0b' : '#ef4444';
+
+  const startTimer = async () => {
+    await db.collection('rooms').doc(roomCode).update({
+      timerRunning: true, timerEnd: new Date(Date.now() + local*1000), timerValue: local,
+    });
+    playTone('notify');
+  };
+  const stopTimer = () => db.collection('rooms').doc(roomCode).update({timerRunning:false,timerEnd:null});
+
+  return (
+    <div className="card" style={{padding:16}}>
+      <div style={{fontSize:12,fontWeight:700,color:'#6b7280',marginBottom:12}}>⏱️ Timer</div>
+      <div style={{position:'relative',width:100,height:100,margin:'0 auto 12px'}}>
+        <svg width="100" height="100" style={{transform:'rotate(-90deg)'}}>
+          <circle cx="50" cy="50" r={R} fill="none" stroke="#1f2937" strokeWidth="7" />
+          <circle cx="50" cy="50" r={R} fill="none" stroke={stroke} strokeWidth="7"
+            strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C*(1-pct)}
+            style={{transition:'stroke-dashoffset .4s, stroke .4s'}} />
+        </svg>
+        <div style={{position:'absolute',inset:0,display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'monospace',fontWeight:800,fontSize:18,color:'#fff'}}>
+          {String(m).padStart(2,'0')}:{String(s).padStart(2,'0')}
+        </div>
+      </div>
+      {isJudge && (
+        <div style={{display:'flex',flexDirection:'column',gap:8}}>
+          <div style={{display:'flex',alignItems:'center',gap:8}}>
+            <input type="range" min="10" max="600" step="10" value={local}
+              onChange={e=>setLocal(Number(e.target.value))} style={{flex:1,accentColor:'#7c3aed'}} />
+            <span style={{fontSize:11,color:'#6b7280',width:40,textAlign:'right'}}>
+              {Math.floor(local/60)}:{String(local%60).padStart(2,'0')}
+            </span>
+          </div>
+          <div style={{display:'flex',gap:6}}>
+            <button className="btn btn-green" style={{flex:1,padding:'7px',fontSize:12}} onClick={startTimer} disabled={timerRunning}>▶ Start</button>
+            <button className="btn btn-red" style={{flex:1,padding:'7px',fontSize:12}} onClick={stopTimer} disabled={!timerRunning}>⏹ Stop</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ═══════ PLAYER CARD (Judge view) ═══════ */
+function PCard({ p, roomCode, voiceActive }) {
+  const [open, setOpen] = useState(false);
+  if (p.isJudge) return null;
+
+  const upd = data => db.collection('rooms').doc(roomCode).collection('players').doc(p.id).update(data);
+  const sys = text => db.collection('rooms').doc(roomCode).collection('messages').add({
+    text, senderName:'System', senderId:'system', type:'system',
+    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+  });
+
+  const kick = async () => {
+    await upd({status:'kicked'});
+    await sys(`${p.name} was kicked from the room. 🚪`);
+    playTone('leave'); setOpen(false);
+  };
+  const ban = async () => {
+    await upd({status:'banned'});
+    await db.collection('rooms').doc(roomCode).update({bannedIds: firebase.firestore.FieldValue.arrayUnion(p.id)});
+    await sys(`${p.name} has been banned. 🔨`);
+    playTone('warn'); setOpen(false);
+  };
+  const warn = async () => {
+    const w = (p.warnings||0)+1;
+    await upd({warnings:w});
+    await sys(`⚠️ ${p.name} received warning #${w}`);
+    playTone('warn'); setOpen(false);
+  };
+  const addScore = amt => upd({score:(p.score||0)+amt});
+  const av = (p.name.charCodeAt(0)*13)%360;
+
+  if (p.status!=='active') return null;
+
+  return (
+    <div className="card player-card-hover" style={{padding:'12px 14px',marginBottom:6}}>
+      <div style={{display:'flex',alignItems:'center',gap:10}}>
+        <div style={{width:38,height:38,borderRadius:11,background:`hsl(${av},55%,38%)`,display:'flex',alignItems:'center',justifyContent:'center',fontWeight:800,color:'#fff',fontSize:15,flexShrink:0}}>
+          {p.name[0]?.toUpperCase()}
+        </div>
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
+            <span style={{fontWeight:700,color:'#fff',fontSize:14}}>{p.name}</span>
+            {p.handRaised && <span style={{fontSize:14}}>✋</span>}
+            {p.muted && <span style={{fontSize:12,color:'#f87171'}}>🔇</span>}
+            {p.warnings>0 && <span className="badge" style={{background:'rgba(245,158,11,.15)',color:'#fbbf24'}}>⚠️{p.warnings}</span>}
+          </div>
+          <div style={{display:'flex',alignItems:'center',gap:10,marginTop:2}}>
+            <span style={{fontSize:12,fontWeight:700,color:'#a78bfa'}}>{p.score||0} pts</span>
+            <span style={{fontSize:11,color: p.ready?'#4ade80':'#4b5563'}}>{p.ready?'✓ Ready':'Not ready'}</span>
+            <VBars active={voiceActive} />
+          </div>
+        </div>
+        <button onClick={()=>setOpen(!open)} style={{background:'none',border:'none',color:'#6b7280',cursor:'pointer',fontSize:18,padding:'0 4px',lineHeight:1}}>⋯</button>
+      </div>
+
+      {/* Score row */}
+      <div style={{display:'flex',gap:6,marginTop:10,paddingTop:10,borderTop:'1px solid rgba(255,255,255,.05)'}}>
+        <button className="btn btn-red" style={{fontSize:11,padding:'5px 8px'}} onClick={()=>addScore(-10)}>−10</button>
+        <button className="btn btn-red" style={{fontSize:11,padding:'5px 8px'}} onClick={()=>addScore(-5)}>−5</button>
+        <button className="btn btn-ghost" style={{fontSize:13,padding:'5px 8px'}} onClick={()=>upd({muted:!p.muted})} title={p.muted?'Unmute':'Mute'}>
+          {p.muted?'🔊':'🔇'}
+        </button>
+        <div style={{flex:1}} />
+        <button className="btn btn-green" style={{fontSize:11,padding:'5px 8px'}} onClick={()=>addScore(5)}>+5</button>
+        <button className="btn btn-green" style={{fontSize:11,padding:'5px 8px'}} onClick={()=>addScore(10)}>+10</button>
+      </div>
+
+      {open && (
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:6,marginTop:8,paddingTop:8,borderTop:'1px solid rgba(255,255,255,.05)'}}>
+          <button className="btn btn-amber" style={{fontSize:11,padding:'7px'}} onClick={warn}>⚠️ Warning</button>
+          <button className="btn btn-red" style={{fontSize:11,padding:'7px'}} onClick={kick}>🦵 Kick</button>
+          <button className="btn btn-red" style={{fontSize:11,padding:'7px'}} onClick={ban}>🔨 Ban</button>
+          <button className="btn btn-ghost" style={{fontSize:11,padding:'7px'}} onClick={()=>{upd({handRaised:false});setOpen(false);}}>✋ Lower Hand</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ═══════ LEADERBOARD ═══════ */
+function Board({ players }) {
+  const sorted = [...players].filter(p=>!p.isJudge&&p.status==='active').sort((a,b)=>(b.score||0)-(a.score||0));
+  const medals = ['🥇','🥈','🥉'];
+  const top = sorted[0]?.score || 1;
+  return (
+    <div className="card" style={{padding:16}}>
+      <div style={{fontSize:12,fontWeight:700,color:'#6b7280',marginBottom:12}}>🏆 Leaderboard</div>
+      {!sorted.length
+        ? <div style={{textAlign:'center',color:'#374151',fontSize:13,padding:'20px 0'}}>No players yet</div>
+        : sorted.map((p,i) => (
+          <div key={p.id} style={{display:'flex',alignItems:'center',gap:10,marginBottom:8}}>
+            <span style={{width:24,textAlign:'center',fontSize:i<3?18:12,color:'#9ca3af'}}>{medals[i]||`${i+1}.`}</span>
+            <div style={{flex:1,minWidth:0}}>
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+                <span style={{fontSize:13,fontWeight:600,color:'#fff',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',maxWidth:'65%'}}>{p.name}</span>
+                <span style={{fontSize:13,fontWeight:800,color:'#a78bfa'}}>{p.score||0}</span>
+              </div>
+              <div style={{height:4,background:'#1f2937',borderRadius:4,marginTop:4,overflow:'hidden'}}>
+                <div style={{height:'100%',borderRadius:4,transition:'width .5s',width:`${((p.score||0)/top)*100}%`,background:i===0?'#f59e0b':i===1?'#9ca3af':i===2?'#b45309':'#7c3aed'}} />
+              </div>
+            </div>
+          </div>
+        ))
+      }
+    </div>
+  );
+}
+
+/* ═══════ Q/TASK PANEL ═══════ */
+function QPanel({ roomCode, currentQuestion, currentTask, isJudge }) {
+  const [tab, setTab] = useState('q');
+  const [cq, setCq] = useState('');
+  const [ct, setCt] = useState('');
+
+  const sys = text => db.collection('rooms').doc(roomCode).collection('messages').add({
+    text, senderName:'System', senderId:'system', type:'system',
+    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+  });
+  const sendQ = async q => {
+    await db.collection('rooms').doc(roomCode).update({currentQuestion:q});
+    await sys(`❓ New question: "${q}"`);
+    playTone('notify');
+  };
+  const sendT = async t => {
+    await db.collection('rooms').doc(roomCode).update({currentTask:t});
+    await sys(`📋 New task: "${t}"`);
+    playTone('notify');
+  };
+
+  if (!isJudge) {
+    return (
+      <div style={{display:'flex',flexDirection:'column',gap:10}}>
+        {currentQuestion && (
+          <div className="card" style={{padding:16,borderColor:'rgba(124,58,237,.3)'}}>
+            <div style={{fontSize:11,fontWeight:700,color:'#a78bfa',marginBottom:8,letterSpacing:.5}}>❓ CURRENT QUESTION</div>
+            <p style={{margin:0,color:'#e5e7eb',lineHeight:1.6}}>{currentQuestion}</p>
+          </div>
+        )}
+        {currentTask && (
+          <div className="card" style={{padding:16,borderColor:'rgba(59,130,246,.3)'}}>
+            <div style={{fontSize:11,fontWeight:700,color:'#93c5fd',marginBottom:8,letterSpacing:.5}}>📋 CURRENT TASK</div>
+            <p style={{margin:0,color:'#e5e7eb',lineHeight:1.6}}>{currentTask}</p>
+          </div>
+        )}
+        {!currentQuestion && !currentTask && (
+          <div className="card" style={{padding:32,textAlign:'center',color:'#374151',fontSize:13}}>Waiting for the Judge...</div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="card" style={{overflow:'hidden'}}>
+      <div style={{display:'flex',borderBottom:'1px solid rgba(255,255,255,.05)'}}>
+        {[['q','❓ Questions'],['t','📋 Tasks'],['p','⚡ Punishments']].map(([k,l])=>(
+          <button key={k} className={`tab-btn${tab===k?' active':''}`} onClick={()=>setTab(k)}>{l}</button>
+        ))}
+      </div>
+      <div className="scroll-y" style={{maxHeight:300,padding:12,display:'flex',flexDirection:'column',gap:6}}>
+        {tab==='q' && <>
+          <div style={{display:'flex',gap:6}}>
+            <input className="input" style={{flex:1,padding:'8px 10px',fontSize:12}} placeholder="Custom question..." value={cq} onChange={e=>setCq(e.target.value)} />
+            <button className="btn btn-purple" style={{padding:'8px 12px',fontSize:12,flexShrink:0}} onClick={()=>cq&&sendQ(cq)}>Send</button>
+          </div>
+          {QUESTIONS.map((q,i)=>(
+            <button key={i} onClick={()=>sendQ(q)} style={{textAlign:'left',padding:'8px 10px',borderRadius:10,fontSize:12,color:'#9ca3af',background:'transparent',border:'none',cursor:'pointer',lineHeight:1.5,font:'inherit'}}
+              onMouseEnter={e=>{e.currentTarget.style.background='rgba(124,58,237,.12)';e.currentTarget.style.color='#e5e7eb';}}
+              onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.color='#9ca3af';}}>{q}</button>
+          ))}
+          <button className="btn btn-purple" style={{width:'100%',padding:'9px',fontSize:12,marginTop:4}} onClick={()=>sendQ(rnd(QUESTIONS))}>🎲 Random Question</button>
+        </>}
+        {tab==='t' && <>
+          <div style={{display:'flex',gap:6}}>
+            <input className="input" style={{flex:1,padding:'8px 10px',fontSize:12}} placeholder="Custom task..." value={ct} onChange={e=>setCt(e.target.value)} />
+            <button className="btn btn-blue" style={{padding:'8px 12px',fontSize:12,flexShrink:0}} onClick={()=>ct&&sendT(ct)}>Send</button>
+          </div>
+          {TASKS.map((t,i)=>(
+            <button key={i} onClick={()=>sendT(t)} style={{textAlign:'left',padding:'8px 10px',borderRadius:10,fontSize:12,color:'#9ca3af',background:'transparent',border:'none',cursor:'pointer',lineHeight:1.5,font:'inherit'}}
+              onMouseEnter={e=>{e.currentTarget.style.background='rgba(59,130,246,.12)';e.currentTarget.style.color='#e5e7eb';}}
+              onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.color='#9ca3af';}}>{t}</button>
+          ))}
+          <button className="btn btn-blue" style={{width:'100%',padding:'9px',fontSize:12,marginTop:4}} onClick={()=>sendT(rnd(TASKS))}>🎲 Random Task</button>
+        </>}
+        {tab==='p' && <>
+          {PUNISHMENTS.map((p,i)=>(
+            <button key={i} onClick={()=>sendT(p)} style={{textAlign:'left',padding:'8px 10px',borderRadius:10,fontSize:12,color:'#9ca3af',background:'transparent',border:'none',cursor:'pointer',lineHeight:1.5,font:'inherit'}}
+              onMouseEnter={e=>{e.currentTarget.style.background='rgba(239,68,68,.12)';e.currentTarget.style.color='#fca5a5';}}
+              onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.color='#9ca3af';}}>{p}</button>
+          ))}
+          <button className="btn btn-red" style={{width:'100%',padding:'9px',fontSize:12,marginTop:4}} onClick={()=>sendT(rnd(PUNISHMENTS))}>🎲 Random Punishment</button>
+        </>}
+      </div>
+    </div>
+  );
+}
+
+/* ═══════ JUDGE DASHBOARD ═══════ */
+function JudgePanel({ room, userId, onLeave, notify }) {
+  const [rd, setRd] = useState(room);
+  const [players, setPlayers] = useState([]);
+  const [msgs, setMsgs] = useState([]);
+  const [tab, setTab] = useState('players');
+  const [notes, setNotes] = useState('');
+  const [copied, setCopied] = useState(false);
+  const isMuted = false;
+  const { stream, active, start, stop } = useVoice(isMuted);
+
+  useEffect(() => {
+    const u1 = db.collection('rooms').doc(room.roomCode).onSnapshot(s => { if(s.exists) setRd(s.data()); });
+    const u2 = db.collection('rooms').doc(room.roomCode).collection('players').onSnapshot(s => {
+      setPlayers(s.docs.map(d=>({id:d.id,...d.data()})));
+    });
+    const u3 = db.collection('rooms').doc(room.roomCode).collection('messages')
+      .orderBy('timestamp','asc').limitToLast(120).onSnapshot(s => {
+        setMsgs(s.docs.map(d=>({id:d.id,...d.data()})));
+      });
+    start();
+    return () => { u1(); u2(); u3(); stop(); };
+  }, [room.roomCode]);
+
+  const upd = data => db.collection('rooms').doc(room.roomCode).update(data);
+  const sys = text => db.collection('rooms').doc(room.roomCode).collection('messages').add({
+    text, senderName:'System', senderId:'system', type:'system',
+    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+  });
+
+  const startRound = async () => {
+    const r = (rd.round||0)+1;
+    await upd({round:r});
+    await sys(`🎮 Round ${r} has started!`);
+    playTone('start'); notify({type:'success',message:`Round ${r} started!`});
+  };
+  const endRound = async () => {
+    await sys(`🏁 Round ${rd.round||1} has ended!`);
+    playTone('end'); notify({type:'success',message:'Round ended!'});
+  };
+  const close = async () => {
+    if (!confirm('Close this room? All players will be disconnected.')) return;
+    await upd({isActive:false}); onLeave();
+  };
+  const copyCode = () => {
+    navigator.clipboard.writeText(room.roomCode).catch(()=>{});
+    setCopied(true); setTimeout(()=>setCopied(false),2000);
+  };
+  const resetAll = () => {
+    players.filter(p=>!p.isJudge&&p.status==='active').forEach(p =>
+      db.collection('rooms').doc(room.roomCode).collection('players').doc(p.id)
+        .update({score:0,ready:false,handRaised:false})
+    );
+  };
+
+  const active_ = players.filter(p=>!p.isJudge&&p.status==='active');
+
+  return (
+    <div style={{height:'100vh',display:'flex',flexDirection:'column',background:'#0a0a0f'}}>
+      {/* Header */}
+      <div className="glass-dark" style={{padding:'10px 16px',display:'flex',alignItems:'center',gap:12,flexShrink:0}}>
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+            <span style={{fontWeight:800,fontSize:16,color:'#fff',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{rd.roomName}</span>
+            <span className="badge" style={{background:'rgba(245,158,11,.15)',color:'#fbbf24',border:'1px solid rgba(245,158,11,.25)'}}>👑 Judge</span>
+            {rd.round>0 && <span className="badge" style={{background:'rgba(124,58,237,.15)',color:'#c084fc'}}>Round {rd.round}</span>}
+          </div>
+          <div style={{display:'flex',alignItems:'center',gap:12,marginTop:2}}>
+            <button onClick={copyCode} style={{background:'none',border:'none',cursor:'pointer',display:'flex',alignItems:'center',gap:6,padding:0,font:'inherit'}}>
+              <span style={{fontFamily:'monospace',fontWeight:800,color:'#a78bfa',fontSize:14,letterSpacing:'.2em'}}>{room.roomCode}</span>
+              <span style={{fontSize:12,color:copied?'#4ade80':'#6b7280'}}>{copied?'✓ Copied':'📋 Copy'}</span>
+            </button>
+            <span style={{fontSize:12,color:'#4b5563'}}>{active_.length} players</span>
+          </div>
+        </div>
+        <div style={{display:'flex',gap:8,flexShrink:0,alignItems:'center'}}>
+          <div onClick={stream?stop:start} style={{display:'flex',alignItems:'center',gap:6,padding:'6px 10px',borderRadius:10,cursor:'pointer',background:stream?'rgba(16,185,129,.15)':'rgba(255,255,255,.06)',border:`1px solid ${stream?'rgba(16,185,129,.4)':'rgba(255,255,255,.08)'}`,fontSize:12,color:stream?'#4ade80':'#6b7280'}}>
+            🎙️ <VBars active={active} color="#4ade80" />
+          </div>
+          <button className="btn btn-red" style={{padding:'7px 14px',fontSize:12}} onClick={close}>Close Room</button>
+        </div>
+      </div>
+
+      {/* Round controls */}
+      <div style={{padding:'8px 14px',display:'flex',gap:8,borderBottom:'1px solid rgba(255,255,255,.05)',flexShrink:0,flexWrap:'wrap'}}>
+        <button className="btn btn-green" style={{padding:'7px 14px',fontSize:13}} onClick={startRound}>▶ Start Round</button>
+        <button className="btn btn-red" style={{padding:'7px 14px',fontSize:13}} onClick={endRound}>⏹ End Round</button>
+        <div style={{flex:1}} />
+        <button className="btn btn-ghost" style={{padding:'7px 12px',fontSize:12}} onClick={resetAll}>🔄 Reset Scores</button>
+      </div>
+
+      {/* Body */}
+      <div style={{flex:1,display:'flex',overflow:'hidden',minHeight:0}}>
+        {/* Left: player list / tabs */}
+        <div style={{width:280,flexShrink:0,display:'flex',flexDirection:'column',borderRight:'1px solid rgba(255,255,255,.05)'}}>
+          <div style={{display:'flex',borderBottom:'1px solid rgba(255,255,255,.05)',flexShrink:0}}>
+            {[['players','👥'],['board','🏆'],['timer','⏱️'],['notes','📝']].map(([k,l])=>(
+              <button key={k} className={`tab-btn${tab===k?' active':''}`} onClick={()=>setTab(k)}>{l}</button>
+            ))}
+          </div>
+          <div className="scroll-y" style={{flex:1,padding:10}}>
+            {tab==='players' && (
+              active_.length===0
+                ? <div style={{textAlign:'center',color:'#374151',padding:'40px 16px',fontSize:13}}>
+                    <div style={{fontSize:36,marginBottom:10}}>👥</div>
+                    <p style={{margin:0}}>No players yet</p>
+                    <p style={{margin:'6px 0 0',fontSize:11,color:'#4b5563'}}>Code: <span style={{color:'#a78bfa',fontFamily:'monospace',fontWeight:800}}>{room.roomCode}</span></p>
+                  </div>
+                : active_.map(p => <PCard key={p.id} p={p} roomCode={room.roomCode} voiceActive={false} />)
+            )}
+            {tab==='board' && <Board players={players} />}
+            {tab==='timer' && <Timer roomCode={room.roomCode} timerEnd={rd.timerEnd} timerRunning={rd.timerRunning} timerValue={rd.timerValue} isJudge={true} />}
+            {tab==='notes' && (
+              <div className="card" style={{padding:12}}>
+                <div style={{fontSize:12,fontWeight:700,color:'#6b7280',marginBottom:8}}>📝 Private Judge Notes</div>
+                <textarea className="input" style={{height:220,resize:'vertical',fontSize:13,lineHeight:1.6}}
+                  placeholder="Your private notes here..." value={notes} onChange={e=>setNotes(e.target.value)} />
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Middle: Q&T */}
+        <div style={{width:260,flexShrink:0,borderRight:'1px solid rgba(255,255,255,.05)',overflow:'hidden',display:'flex',flexDirection:'column'}}>
+          <div style={{padding:'8px 12px',borderBottom:'1px solid rgba(255,255,255,.05)',fontSize:11,fontWeight:700,color:'#4b5563',flexShrink:0}}>QUESTIONS & TASKS</div>
+          <div className="scroll-y" style={{flex:1,padding:10}}>
+            <QPanel roomCode={room.roomCode} currentQuestion={rd.currentQuestion} currentTask={rd.currentTask} isJudge={true} />
+          </div>
+        </div>
+
+        {/* Right: Chat */}
+        <div style={{flex:1,display:'flex',flexDirection:'column',minWidth:0,overflow:'hidden'}}>
+          <div style={{padding:'8px 14px',borderBottom:'1px solid rgba(255,255,255,.05)',fontSize:11,fontWeight:700,color:'#4b5563',flexShrink:0}}>💬 ROOM CHAT</div>
+          <div style={{flex:1,overflow:'hidden'}}>
+            <Chat roomCode={room.roomCode} userId={userId} userName={room.judgeName} messages={msgs} isJudge={true} players={players} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════ PLAYER DASHBOARD ═══════ */
+function PlayerPanel({ room, userId, playerName, onLeave, notify }) {
+  const [rd, setRd] = useState(room);
+  const [players, setPlayers] = useState([]);
+  const [msgs, setMsgs] = useState([]);
+  const [me, setMe] = useState(null);
+  const [tab, setTab] = useState('game');
+  const leftRef = useRef(false);
+
+  const { stream, active, start, stop } = useVoice(me?.muted||false);
+
+  useEffect(() => {
+    const u1 = db.collection('rooms').doc(room.roomCode).onSnapshot(s => {
+      if (!s.exists || !s.data().isActive) { notify({type:'warning',message:'The room was closed.'}); onLeave(); return; }
+      setRd(s.data());
+    });
+    const u2 = db.collection('rooms').doc(room.roomCode).collection('players').onSnapshot(s => {
+      const ps = s.docs.map(d=>({id:d.id,...d.data()}));
+      setPlayers(ps);
+      const myData = ps.find(p=>p.id===userId);
+      if (myData) {
+        if (myData.status==='kicked') { notify({type:'error',message:'You were kicked from the room.'}); onLeave(); return; }
+        if (myData.status==='banned') { notify({type:'error',message:'You were banned from this room.'}); onLeave(); return; }
+        setMe(myData);
+      }
+    });
+    const u3 = db.collection('rooms').doc(room.roomCode).collection('messages')
+      .orderBy('timestamp','asc').limitToLast(120).onSnapshot(s => {
+        setMsgs(prev => {
+          const next = s.docs.map(d=>({id:d.id,...d.data()}));
+          if (next.length > prev.length && prev.length > 0) playTone('notify');
+          return next;
+        });
+      });
+    start();
+    return () => {
+      u1(); u2(); u3(); stop();
+      if (!leftRef.current) {
+        db.collection('rooms').doc(room.roomCode).collection('players').doc(userId).delete().catch(()=>{});
+        db.collection('rooms').doc(room.roomCode).collection('messages').add({
+          text:`${playerName} left the room. 👋`, senderName:'System', senderId:'system', type:'system',
+          timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+        }).catch(()=>{});
+      }
+    };
+  }, [room.roomCode]);
+
+  const upd = data => db.collection('rooms').doc(room.roomCode).collection('players').doc(userId).update(data);
+
+  const leave = () => {
+    if (!confirm('Leave the room?')) return;
+    leftRef.current = true;
+    db.collection('rooms').doc(room.roomCode).collection('players').doc(userId).delete().catch(()=>{});
+    db.collection('rooms').doc(room.roomCode).collection('messages').add({
+      text:`${playerName} left the room. 👋`, senderName:'System', senderId:'system', type:'system',
+      timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+    }).catch(()=>{});
+    onLeave();
+  };
+
+  const actives = players.filter(p=>!p.isJudge&&p.status==='active');
+  const av = me?.name ? (me.name.charCodeAt(0)*13)%360 : 200;
+
+  return (
+    <div style={{height:'100vh',display:'flex',flexDirection:'column',background:'#0a0a0f'}}>
+      {/* Header */}
+      <div className="glass-dark" style={{padding:'10px 16px',display:'flex',alignItems:'center',gap:12,flexShrink:0}}>
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+            <span style={{fontWeight:800,fontSize:16,color:'#fff',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{rd.roomName}</span>
+            {rd.round>0 && <span className="badge" style={{background:'rgba(124,58,237,.15)',color:'#c084fc'}}>Round {rd.round}</span>}
+          </div>
+          <div style={{fontSize:12,color:'#4b5563',marginTop:2}}>
+            Judge: <span style={{color:'#fbbf24'}}>{rd.judgeName}</span> · <span style={{color:'#6b7280'}}>{actives.length} players</span>
+          </div>
+        </div>
+        <div style={{display:'flex',gap:8,flexShrink:0,alignItems:'center'}}>
+          {me?.muted && <span style={{background:'rgba(239,68,68,.15)',color:'#f87171',padding:'4px 8px',borderRadius:8,fontSize:11,fontWeight:700,border:'1px solid rgba(239,68,68,.3)'}}>🔇 Muted</span>}
+          <div onClick={stream?stop:start} style={{display:'flex',alignItems:'center',gap:6,padding:'6px 10px',borderRadius:10,cursor:'pointer',background:stream&&!me?.muted?'rgba(16,185,129,.15)':'rgba(255,255,255,.06)',border:`1px solid ${stream&&!me?.muted?'rgba(16,185,129,.4)':'rgba(255,255,255,.08)'}`,fontSize:12,color:stream&&!me?.muted?'#4ade80':'#6b7280'}}>
+            🎙️ <VBars active={active} color="#4ade80" />
+          </div>
+          <button className="btn btn-ghost" style={{padding:'7px 12px',fontSize:12}} onClick={leave}>Leave</button>
+        </div>
+      </div>
+
+      {/* Player status bar */}
+      <div style={{padding:'8px 14px',display:'flex',alignItems:'center',gap:8,borderBottom:'1px solid rgba(255,255,255,.05)',flexShrink:0,flexWrap:'wrap'}}>
+        <div style={{width:34,height:34,borderRadius:10,background:`hsl(${av},55%,38%)`,display:'flex',alignItems:'center',justifyContent:'center',fontWeight:800,color:'#fff',fontSize:14,flexShrink:0}}>
+          {playerName[0]?.toUpperCase()}
+        </div>
+        <span style={{fontWeight:700,color:'#fff',fontSize:14}}>{playerName}</span>
+        <div style={{flex:1}} />
+        <button className={`btn ${me?.ready?'btn-green':'btn-ghost'}`} style={{padding:'7px 14px',fontSize:13}} onClick={()=>upd({ready:!me?.ready})}>
+          {me?.ready ? '✅ Ready!' : '⬜ Ready'}
+        </button>
+        <button className={`btn ${me?.handRaised?'btn-amber':'btn-ghost'}`} style={{padding:'7px 14px',fontSize:13}} onClick={()=>upd({handRaised:!me?.handRaised})}>
+          ✋ {me?.handRaised?'Lower Hand':'Raise Hand'}
+        </button>
+        <div style={{textAlign:'right',padding:'0 6px'}}>
+          <div style={{fontWeight:800,color:'#a78bfa',fontSize:16}}>{me?.score||0}</div>
+          <div style={{fontSize:10,color:'#4b5563'}}>pts</div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div style={{display:'flex',borderBottom:'1px solid rgba(255,255,255,.05)',flexShrink:0}}>
+        {[['game','🎮 Game'],['players','👥 Players'],['board','🏆 Board']].map(([k,l])=>(
+          <button key={k} className={`tab-btn${tab===k?' active':''}`} onClick={()=>setTab(k)}>{l}</button>
+        ))}
+      </div>
+
+      {/* Body */}
+      <div style={{flex:1,display:'flex',overflow:'hidden',minHeight:0}}>
+        {/* Main */}
+        <div className="scroll-y" style={{flex:1,padding:14,display:'flex',flexDirection:'column',gap:12}}>
+          {tab==='game' && <>
+            {rd.timerRunning && (
+              <Timer roomCode={room.roomCode} timerEnd={rd.timerEnd} timerRunning={rd.timerRunning} timerValue={rd.timerValue} isJudge={false} />
+            )}
+            <QPanel roomCode={room.roomCode} currentQuestion={rd.currentQuestion} currentTask={rd.currentTask} isJudge={false} />
+            <div className="card" style={{padding:14}}>
+              <div style={{fontSize:12,fontWeight:700,color:'#6b7280',marginBottom:10}}>👥 Players in Room</div>
+              {!actives.length
+                ? <div style={{textAlign:'center',color:'#374151',fontSize:13,padding:'12px 0'}}>No other players</div>
+                : actives.map(p => (
+                  <div key={p.id} style={{display:'flex',alignItems:'center',gap:10,padding:'8px 10px',borderRadius:12,background:'rgba(255,255,255,.03)',marginBottom:4}}>
+                    <div style={{width:32,height:32,borderRadius:9,background:`hsl(${(p.name.charCodeAt(0)*13)%360},55%,38%)`,display:'flex',alignItems:'center',justifyContent:'center',fontWeight:800,color:'#fff',fontSize:13,flexShrink:0}}>
+                      {p.name[0]?.toUpperCase()}
+                    </div>
+                    <div style={{flex:1,minWidth:0,display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
+                      <span style={{fontSize:13,fontWeight:600,color:'#e5e7eb'}}>{p.name}</span>
+                      {p.id===userId && <span style={{fontSize:11,color:'#a78bfa'}}>(you)</span>}
+                      {p.handRaised && <span style={{fontSize:12}}>✋</span>}
+                      {p.muted && <span style={{fontSize:11,color:'#f87171'}}>🔇</span>}
+                    </div>
+                    <div style={{display:'flex',alignItems:'center',gap:8}}>
+                      <span style={{fontSize:12,fontWeight:700,color:'#a78bfa'}}>{p.score||0}pt</span>
+                      {p.ready && <span style={{fontSize:11,color:'#4ade80'}}>✓</span>}
+                      <VBars active={false} />
+                    </div>
+                  </div>
+                ))
+              }
+            </div>
+          </>}
+
+          {tab==='players' && actives.map(p => (
+            <div key={p.id} className="card" style={{padding:14}}>
+              <div style={{display:'flex',alignItems:'center',gap:10}}>
+                <div style={{width:38,height:38,borderRadius:11,background:`hsl(${(p.name.charCodeAt(0)*13)%360},55%,38%)`,display:'flex',alignItems:'center',justifyContent:'center',fontWeight:800,color:'#fff',fontSize:15,flexShrink:0}}>
+                  {p.name[0]?.toUpperCase()}
+                </div>
+                <div style={{flex:1}}>
+                  <div style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
+                    <span style={{fontWeight:700,color:'#fff'}}>{p.name}</span>
+                    {p.id===userId && <span style={{fontSize:11,color:'#a78bfa'}}>(you)</span>}
+                    {p.handRaised && <span>✋</span>}
+                    {p.warnings>0 && <span className="badge" style={{background:'rgba(245,158,11,.15)',color:'#fbbf24'}}>⚠️{p.warnings}</span>}
+                  </div>
+                  <div style={{fontSize:12,color:'#6b7280',marginTop:2}}>
+                    {p.ready?'✅ Ready':'⬜ Not ready'} · {p.score||0} pts
+                  </div>
+                </div>
+                <VBars active={false} />
+              </div>
+            </div>
+          ))}
+
+          {tab==='board' && <Board players={players} />}
+        </div>
+
+        {/* Chat */}
+        <div style={{width:280,flexShrink:0,borderLeft:'1px solid rgba(255,255,255,.05)',display:'flex',flexDirection:'column',overflow:'hidden'}}>
+          <div style={{padding:'8px 12px',borderBottom:'1px solid rgba(255,255,255,.05)',fontSize:11,fontWeight:700,color:'#4b5563',flexShrink:0}}>💬 ROOM CHAT</div>
+          <div style={{flex:1,overflow:'hidden'}}>
+            <Chat roomCode={room.roomCode} userId={userId} userName={playerName} messages={msgs} isJudge={false} players={players} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════ APP ═══════ */
+function App() {
+  const [screen, setScreen] = useState('landing');
+  const [fbReady, setFbReady] = useState(!!getStoredCfg());
+  const [userId, setUserId] = useState(null);
+  const [room, setRoom] = useState(null);
+  const [pName, setPName] = useState('');
+  const [toasts, setToasts] = useState([]);
+
+  const notify = useCallback(n => {
+    const id = genId();
+    setToasts(p => [...p, {...n, id}]);
+    setTimeout(() => setToasts(p => p.filter(x=>x.id!==id)), 5000);
+  }, []);
+  const dismiss = useCallback(id => setToasts(p => p.filter(x=>x.id!==id)), []);
+
+  useEffect(() => {
+    if (!fbReady || !auth) { setUserId(genId()); return; }
+    auth.signInAnonymously()
+      .then(c => setUserId(c.user.uid))
+      .catch(() => setUserId(genId()));
+  }, [fbReady]);
+
+  const fbDone = () => { setFbReady(true); setScreen('landing'); notify({type:'success',message:'Firebase connected! 🔥'}); };
+  const onCreated = (r, jName) => { setRoom(r); setPName(jName); setScreen('judge'); };
+  const onJoined  = (r, pn)    => { setRoom(r); setPName(pn);    setScreen('player'); };
+  const onLeave   = ()         => { setRoom(null); setPName(''); setScreen('landing'); };
+
+  return (
+    <>
+      {screen==='setup'   && <FBSetup onDone={fbDone} />}
+      {screen==='landing' && <Landing onCreate={()=>setScreen('create')} onJoin={()=>setScreen('join')} onSetup={()=>setScreen('setup')} ready={fbReady&&!!userId} />}
+      {screen==='create'  && <CreateRoom onBack={()=>setScreen('landing')} onCreated={onCreated} notify={notify} userId={userId} />}
+      {screen==='join'    && <JoinRoom   onBack={()=>setScreen('landing')} onJoined={onJoined}   notify={notify} userId={userId} />}
+      {screen==='judge'  && room && <JudgePanel  room={room} userId={userId} onLeave={onLeave} notify={notify} />}
+      {screen==='player' && room && <PlayerPanel room={room} userId={userId} playerName={pName} onLeave={onLeave} notify={notify} />}
+      <Toast items={toasts} dismiss={dismiss} />
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
